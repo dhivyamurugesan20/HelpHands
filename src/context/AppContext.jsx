@@ -76,10 +76,11 @@ export function AppProvider({ children }) {
   );
 
   const login = useCallback(
-    (email, nameOverride) => {
+    (email, nameOverride, role = 'volunteer') => {
       setUser((prev) => ({
         ...prev,
         email: email || prev.email,
+        role,
         name: nameOverride || prev.name || (email || '').split('@')[0] || 'Volunteer',
       }));
       setIsAuthenticated(true);
@@ -92,11 +93,12 @@ export function AppProvider({ children }) {
   );
 
   const register = useCallback(
-    ({ name, email, location }) => {
+    ({ name, email, location, role = 'volunteer' }) => {
       setUser({
         ...DEFAULT_USER,
         name,
         email,
+        role,
         location: location || 'Austin, TX',
         hoursLogged: 0,
         joinedDate: 'December 2026',
@@ -229,6 +231,11 @@ export function AppProvider({ children }) {
     [addNotification, addToast, setHelpRequests]
   );
 
+  const updateHelpRequestStatus = useCallback((requestId, status) => {
+    setHelpRequests((prev) => prev.map((req) => req.id === requestId ? { ...req, status } : req));
+    addToast(`Request status updated to ${status}.`, { type: 'success' });
+  }, [addToast, setHelpRequests]);
+
   const pledgeSupport = useCallback(
     (requestId) => {
       setHelpRequests((prev) =>
@@ -296,6 +303,7 @@ export function AppProvider({ children }) {
     toggleSaveOpportunity,
     addHelpRequest,
     pledgeSupport,
+    updateHelpRequestStatus,
     markNotificationRead,
     markAllNotificationsRead,
   };
