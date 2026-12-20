@@ -8,3 +8,9 @@
 ## Error Handling
 
 - `NotFound` (`src/pages/NotFound.jsx`) handles unmatched routes.
+
+## Informational Pages
+
+- `Home` (`src/pages/Home.jsx`)
+- `About` (`src/pages/About.jsx`)
+- `Contact` (`src/pages/Contact.jsx`)
