@@ -14,3 +14,8 @@
 - `Home` (`src/pages/Home.jsx`)
 - `About` (`src/pages/About.jsx`)
 - `Contact` (`src/pages/Contact.jsx`)
+
+## Core Application Pages
+
+- `Opportunities` & `OpportunityDetail`
+- `Dashboard` & `HelpRequest`
