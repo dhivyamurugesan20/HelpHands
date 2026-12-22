@@ -1,0 +1,139 @@
+package com.helphands;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.helphands.Models.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.*;
+import javax.sql.DataSource;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api")
+public class ApiController {
+  record Register(@NotBlank String name, @Email @NotBlank String email, @Size(min = 8) @NotNull String password,
+      String location, @Pattern(regexp = "volunteer|help-seeker") @NotNull String role) {}
+  record Login(@NotBlank String email, @NotBlank String password) {}
+  record Note(@Size(max = 1000) String note) {}
+  record NewRequest(@NotBlank @Size(max = 200) String title, @NotBlank String category,
+      @NotBlank @Size(max = 2000) String description, @NotBlank String location, @NotBlank String urgency) {}
+  record Status(@Pattern(regexp = "In Review|Active|Completed|Rejected") @NotNull String status) {}
+
+  private final Repos.Users users;
+  private final Repos.Opportunities opps;
+  private final Repos.Applications apps;
+  private final Repos.Requests requests;
+  private final BCryptPasswordEncoder enc;
+  private final ObjectMapper om;
+  private final DataSource dataSource;
+
+  ApiController(Repos.Users u, Repos.Opportunities o, Repos.Applications a, Repos.Requests r,
+      BCryptPasswordEncoder e, ObjectMapper m, DataSource ds) {
+    users = u; opps = o; apps = a; requests = r; enc = e; om = m; dataSource = ds;
+  }
+
+  @GetMapping("/health") Map<String, Object> health() {
+    String database = "unknown";
+    try (var conn = dataSource.getConnection()) {
+      String url = conn.getMetaData().getURL().toLowerCase();
+      if (url.contains("sqlite")) database = "sqlite";
+      else if (url.contains("mysql")) database = "mysql";
+      else database = conn.getMetaData().getDatabaseProductName().toLowerCase();
+    } catch (Exception ignored) {}
+    return Map.of(
+        "status", "ok",
+        "database", database,
+        "opportunities", opps.count(),
+        "helpRequests", requests.count());
+  }
+
+  private static ResponseStatusException fail(HttpStatus s, String m) { return new ResponseStatusException(s, m); }
+  private User me(Authentication a) { return users.findById((Long) a.getPrincipal()).orElseThrow(); }
+  private Map<String, Object> session(User u) {
+    u.token = UUID.randomUUID().toString();
+    users.save(u);
+    return Map.of("token", u.token, "user", u);
+  }
+
+  @PostMapping("/auth/register") Object register(@Valid @RequestBody Register b) {
+    String email = b.email().trim().toLowerCase();
+    if (users.findByEmail(email).isPresent()) throw fail(HttpStatus.CONFLICT, "Email already registered");
+    var u = new User();
+    u.name = b.name(); u.email = email; u.location = b.location(); u.role = b.role();
+    u.password = enc.encode(b.password());
+    return session(u);
+  }
+  @PostMapping("/auth/login") Object login(@Valid @RequestBody Login b) {
+    var u = users.findByEmail(b.email().trim().toLowerCase())
+        .filter(x -> enc.matches(b.password(), x.password))
+        .orElseThrow(() -> fail(HttpStatus.UNAUTHORIZED, "Wrong email or password"));
+    return session(u);
+  }
+  @GetMapping("/me") User current(Authentication a) { return me(a); }
+
+  @GetMapping("/opportunities") List<ObjectNode> opportunities() throws Exception {
+    var out = new ArrayList<ObjectNode>();
+    for (var o : opps.findAll()) {
+      var n = (ObjectNode) om.readTree(o.json);
+      n.put("availableSlots", o.availableSlots);
+      out.add(n);
+    }
+    return out;
+  }
+  @PostMapping("/saved/{id}") Set<String> toggleSave(@PathVariable String id, Authentication a) {
+    var u = me(a);
+    if (!u.savedIds.remove(id)) u.savedIds.add(id);
+    return users.save(u).savedIds;
+  }
+
+  @GetMapping("/applications") List<Application> mine(Authentication a) { return apps.findByUserId(me(a).id); }
+
+  @Transactional @PostMapping("/applications/{id}")
+  Application apply(@PathVariable String id, @Valid @RequestBody Note b, Authentication a) {
+    var u = me(a);
+    var o = opps.lock(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Opportunity not found"));
+    if (apps.findByUserIdAndOpportunityId(u.id, id).isPresent()) throw fail(HttpStatus.CONFLICT, "Already applied");
+    if (o.availableSlots <= 0) throw fail(HttpStatus.CONFLICT, "This shift is full");
+    o.availableSlots--;
+    var x = new Application();
+    x.userId = u.id; x.opportunityId = id; x.status = "Confirmed"; x.note = b.note();
+    return apps.save(x);
+  }
+  @Transactional @DeleteMapping("/applications/{id}")
+  void withdraw(@PathVariable String id, Authentication a) {
+    var o = opps.lock(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Opportunity not found"));
+    var x = apps.findByUserIdAndOpportunityId(me(a).id, id)
+        .orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "No application"));
+    apps.delete(x);
+    o.availableSlots++;
+  }
+
+  @GetMapping("/help-requests") List<HelpRequest> allRequests() { return requests.findAll(); }
+  @PostMapping("/help-requests") HelpRequest create(@Valid @RequestBody NewRequest b, Authentication a) {
+    var u = me(a);
+    var r = new HelpRequest();
+    r.userId = u.id; r.requesterName = u.name; r.status = "In Review";
+    r.title = b.title(); r.category = b.category(); r.description = b.description();
+    r.location = b.location(); r.urgency = b.urgency();
+    return requests.save(r);
+  }
+  @Transactional @PostMapping("/help-requests/{id}/pledge")
+  HelpRequest pledge(@PathVariable Long id, Authentication a) {
+    var r = requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
+    r.pledgers.add(me(a).id);
+    return r;
+  }
+  @GetMapping("/admin/applications") List<Application> allApplications() { return apps.findAll(); }
+  @Transactional @PatchMapping("/admin/help-requests/{id}")
+  HelpRequest status(@PathVariable Long id, @Valid @RequestBody Status b) {
+    var r = requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
+    r.status = b.status();
+    return r;
+  }
+}
