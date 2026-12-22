@@ -46,6 +46,7 @@ public class HelpHandsApplication {
     return http.csrf(c -> c.disable()).cors(Customizer.withDefaults())
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(a -> a
+            .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/auth/logout").authenticated()
             .requestMatchers("/api/auth/**", "/error").permitAll()
             .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/health", "/api/opportunities", "/api/opportunities/*", "/api/help-requests", "/api/help-requests/*").permitAll()
             .requestMatchers("/api/admin/**").hasRole("admin")

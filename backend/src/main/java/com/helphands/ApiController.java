@@ -58,6 +58,12 @@ public class ApiController {
         .orElseThrow(() -> fail(HttpStatus.UNAUTHORIZED, "Wrong email or password"));
     return session(u);
   }
+  @PostMapping("/auth/logout") Map<String, String> logout(Authentication a) {
+    var u = me(a);
+    u.token = null;
+    users.save(u);
+    return Map.of("message", "Logged out");
+  }
   @GetMapping("/me") User current(Authentication a) { return me(a); }
 
   private ObjectNode toOpportunityNode(Opportunity o) throws Exception {
