@@ -17,7 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api")
 public class ApiController {
-  record Register(@NotBlank String name, @Email @NotBlank String email, @Size(min = 8) @NotNull String password,
+  record Register(@NotBlank String name, @Email @NotBlank String email, @Size(min = 8, max = 72) @NotNull String password,
       String location, @Pattern(regexp = "volunteer|help-seeker") @NotNull String role) {}
   record Login(@NotBlank String email, @NotBlank String password) {}
   record Note(@Size(max = 1000) String note) {}
