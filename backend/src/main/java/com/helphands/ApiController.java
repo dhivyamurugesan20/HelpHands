@@ -135,6 +135,7 @@ public class ApiController {
     r.pledgers.remove(me(a).id);
     return r;
   }
+  @GetMapping("/admin/users") List<User> allUsers() { return users.findAll(); }
   @GetMapping("/admin/applications") List<Application> allApplications() { return apps.findAll(); }
   @Transactional @PatchMapping("/admin/help-requests/{id}")
   HelpRequest status(@PathVariable Long id, @Valid @RequestBody Status b) {
