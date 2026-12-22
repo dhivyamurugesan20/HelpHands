@@ -46,7 +46,7 @@ public class HelpHandsApplication {
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(a -> a
             .requestMatchers("/api/auth/**", "/error").permitAll()
-            .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/opportunities", "/api/help-requests").permitAll()
+            .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/health", "/api/opportunities", "/api/help-requests").permitAll()
             .requestMatchers("/api/admin/**").hasRole("admin")
             .anyRequest().authenticated())
         .addFilterBefore(tokenFilter, UsernamePasswordAuthenticationFilter.class)
