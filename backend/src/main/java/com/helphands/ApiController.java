@@ -135,6 +135,13 @@ public class ApiController {
     r.pledgers.remove(me(a).id);
     return r;
   }
+  @GetMapping("/admin/summary") Map<String, Long> adminSummary() {
+    return Map.of(
+        "users", users.count(),
+        "opportunities", opps.count(),
+        "applications", apps.count(),
+        "helpRequests", requests.count());
+  }
   @GetMapping("/admin/users") List<User> allUsers() { return users.findAll(); }
   @GetMapping("/admin/applications") List<Application> allApplications() { return apps.findAll(); }
   @Transactional @PatchMapping("/admin/help-requests/{id}")
