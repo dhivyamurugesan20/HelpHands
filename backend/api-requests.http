@@ -2,6 +2,9 @@
 @token = replace-with-bearer-token
 @adminToken = replace-with-admin-bearer-token
 
+### Health check (public)
+GET {{baseUrl}}/health
+
 ### Register a volunteer account
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
@@ -27,8 +30,15 @@ Content-Type: application/json
 GET {{baseUrl}}/me
 Authorization: Bearer {{token}}
 
+### Logout (invalidate token)
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{token}}
+
 ### List all opportunities (public)
 GET {{baseUrl}}/opportunities
+
+### Get single opportunity by ID (public)
+GET {{baseUrl}}/opportunities/harvest-food-drive
 
 ### Toggle saved opportunity
 POST {{baseUrl}}/saved/harvest-food-drive
@@ -54,6 +64,9 @@ Authorization: Bearer {{token}}
 ### List all help requests (public)
 GET {{baseUrl}}/help-requests
 
+### Get single help request by ID (public)
+GET {{baseUrl}}/help-requests/1
+
 ### Create a help request
 POST {{baseUrl}}/help-requests
 Authorization: Bearer {{token}}
@@ -70,6 +83,18 @@ Content-Type: application/json
 ### Pledge support for a help request
 POST {{baseUrl}}/help-requests/1/pledge
 Authorization: Bearer {{token}}
+
+### Remove support pledge for a help request
+DELETE {{baseUrl}}/help-requests/1/pledge
+Authorization: Bearer {{token}}
+
+### Admin: summary counts
+GET {{baseUrl}}/admin/summary
+Authorization: Bearer {{adminToken}}
+
+### Admin: list all users
+GET {{baseUrl}}/admin/users
+Authorization: Bearer {{adminToken}}
 
 ### Admin: list all applications
 GET {{baseUrl}}/admin/applications
