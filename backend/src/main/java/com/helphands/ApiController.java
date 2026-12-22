@@ -58,16 +58,30 @@ public class ApiController {
         .orElseThrow(() -> fail(HttpStatus.UNAUTHORIZED, "Wrong email or password"));
     return session(u);
   }
+  @PostMapping("/auth/logout") Map<String, String> logout(Authentication a) {
+    var u = me(a);
+    u.token = null;
+    users.save(u);
+    return Map.of("message", "Logged out");
+  }
   @GetMapping("/me") User current(Authentication a) { return me(a); }
+
+  private ObjectNode toOpportunityNode(Opportunity o) throws Exception {
+    var n = (ObjectNode) om.readTree(o.json);
+    n.put("availableSlots", o.availableSlots);
+    return n;
+  }
 
   @GetMapping("/opportunities") List<ObjectNode> opportunities() throws Exception {
     var out = new ArrayList<ObjectNode>();
     for (var o : opps.findAll()) {
-      var n = (ObjectNode) om.readTree(o.json);
-      n.put("availableSlots", o.availableSlots);
-      out.add(n);
+      out.add(toOpportunityNode(o));
     }
     return out;
+  }
+  @GetMapping("/opportunities/{id}") ObjectNode opportunityById(@PathVariable String id) throws Exception {
+    var o = opps.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Opportunity not found"));
+    return toOpportunityNode(o);
   }
   @PostMapping("/saved/{id}") Set<String> toggleSave(@PathVariable String id, Authentication a) {
     var u = me(a);
@@ -98,6 +112,9 @@ public class ApiController {
   }
 
   @GetMapping("/help-requests") List<HelpRequest> allRequests() { return requests.findAll(); }
+  @GetMapping("/help-requests/{id}") HelpRequest requestById(@PathVariable Long id) {
+    return requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
+  }
   @PostMapping("/help-requests") HelpRequest create(@Valid @RequestBody NewRequest b, Authentication a) {
     var u = me(a);
     var r = new HelpRequest();
@@ -112,6 +129,20 @@ public class ApiController {
     r.pledgers.add(me(a).id);
     return r;
   }
+  @Transactional @DeleteMapping("/help-requests/{id}/pledge")
+  HelpRequest unpledge(@PathVariable Long id, Authentication a) {
+    var r = requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
+    r.pledgers.remove(me(a).id);
+    return r;
+  }
+  @GetMapping("/admin/summary") Map<String, Long> adminSummary() {
+    return Map.of(
+        "users", users.count(),
+        "opportunities", opps.count(),
+        "applications", apps.count(),
+        "helpRequests", requests.count());
+  }
+  @GetMapping("/admin/users") List<User> allUsers() { return users.findAll(); }
   @GetMapping("/admin/applications") List<Application> allApplications() { return apps.findAll(); }
   @Transactional @PatchMapping("/admin/help-requests/{id}")
   HelpRequest status(@PathVariable Long id, @Valid @RequestBody Status b) {

@@ -60,17 +60,24 @@ The API listens on `http://localhost:8080` and allows CORS requests from `http:/
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | Health check returning status, service name, and timestamp |
 | `POST` | `/api/auth/register` | Public | Register a `volunteer` or `help-seeker` account |
 | `POST` | `/api/auth/login` | Public | Authenticate and issue a Bearer token |
+| `POST` | `/api/auth/logout` | Required | Invalidate the current user's Bearer token |
 | `GET` | `/api/me` | Required | Return the current authenticated user |
 | `GET` | `/api/opportunities` | Public | List all opportunities with live `availableSlots` |
+| `GET` | `/api/opportunities/{id}` | Public | Get a single opportunity with live `availableSlots` |
 | `POST` | `/api/saved/{id}` | Required | Toggle an opportunity ID in the user's saved list |
 | `GET` | `/api/applications` | Required | List the current user's applications |
 | `POST` | `/api/applications/{id}` | Required | Apply to an opportunity (locks row & decrements slot) |
 | `DELETE` | `/api/applications/{id}` | Required | Withdraw an application (locks row & increments slot) |
 | `GET` | `/api/help-requests` | Public | List all community help requests |
+| `GET` | `/api/help-requests/{id}` | Public | Get a single help request by ID |
 | `POST` | `/api/help-requests` | Required | Create a new help request (status defaults to `In Review`) |
 | `POST` | `/api/help-requests/{id}/pledge` | Required | Pledge support for a help request |
+| `DELETE` | `/api/help-requests/{id}/pledge` | Required | Remove support pledge from a help request |
+| `GET` | `/api/admin/summary` | Admin | Return counts of users, opportunities, applications, and help requests |
+| `GET` | `/api/admin/users` | Admin | List all registered user accounts (password & token omitted) |
 | `GET` | `/api/admin/applications` | Admin | List all volunteer applications |
 | `PATCH` | `/api/admin/help-requests/{id}` | Admin | Update help request status |
 
