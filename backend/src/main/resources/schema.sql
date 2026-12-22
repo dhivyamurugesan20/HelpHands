@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS account (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(255), email VARCHAR(255) UNIQUE, password VARCHAR(255),
-  location VARCHAR(255), role VARCHAR(255), token VARCHAR(255)
+  location VARCHAR(255), role VARCHAR(255), token VARCHAR(255) 
 );
 CREATE TABLE IF NOT EXISTS account_saved_ids (
   account_id BIGINT NOT NULL, saved_ids VARCHAR(255) NOT NULL,
