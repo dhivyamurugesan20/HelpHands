@@ -60,14 +60,22 @@ public class ApiController {
   }
   @GetMapping("/me") User current(Authentication a) { return me(a); }
 
+  private ObjectNode toOpportunityNode(Opportunity o) throws Exception {
+    var n = (ObjectNode) om.readTree(o.json);
+    n.put("availableSlots", o.availableSlots);
+    return n;
+  }
+
   @GetMapping("/opportunities") List<ObjectNode> opportunities() throws Exception {
     var out = new ArrayList<ObjectNode>();
     for (var o : opps.findAll()) {
-      var n = (ObjectNode) om.readTree(o.json);
-      n.put("availableSlots", o.availableSlots);
-      out.add(n);
+      out.add(toOpportunityNode(o));
     }
     return out;
+  }
+  @GetMapping("/opportunities/{id}") ObjectNode opportunityById(@PathVariable String id) throws Exception {
+    var o = opps.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Opportunity not found"));
+    return toOpportunityNode(o);
   }
   @PostMapping("/saved/{id}") Set<String> toggleSave(@PathVariable String id, Authentication a) {
     var u = me(a);
