@@ -44,6 +44,21 @@
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": "{{baseUrl}}/me"
           }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
         }
       ]
     },
@@ -55,6 +70,13 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/opportunities"
+          }
+        },
+        {
+          "name": "Get Opportunity by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/opportunities/harvest-food-drive"
           }
         },
         {
@@ -109,6 +131,13 @@
           }
         },
         {
+          "name": "Get Help Request by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/help-requests/1"
+          }
+        },
+        {
           "name": "Create Help Request",
           "request": {
             "method": "POST",
@@ -130,12 +159,36 @@
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": "{{baseUrl}}/help-requests/1/pledge"
           }
+        },
+        {
+          "name": "Remove Pledge",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/help-requests/1/pledge"
+          }
         }
       ]
     },
     {
       "name": "Admin",
       "item": [
+        {
+          "name": "Admin Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/summary"
+          }
+        },
+        {
+          "name": "List All Users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/users"
+          }
+        },
         {
           "name": "List All Applications",
           "request": {
