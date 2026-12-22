@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, SearchX } from 'lucide-react';
+import { Search, SearchX, X } from 'lucide-react';
 import OpportunityCard from '../components/OpportunityCard';
 import EmptyState from '../components/ui/EmptyState';
 import { useApp } from '../context/AppContext';
@@ -22,6 +22,7 @@ export default function Opportunities() {
   const category = params.get('category') || 'all';
   const location = params.get('location') || 'All Locations';
   const date = params.get('date') || 'all';
+  const hasFilters = Boolean(q.trim()) || category !== 'all' || location !== 'All Locations' || date !== 'all';
 
   const setParam = (key, value, empty) => {
     const next = new URLSearchParams(params);
@@ -62,6 +63,16 @@ export default function Opportunities() {
         <select aria-label="Date" value={date} onChange={(e) => setParam('date', e.target.value, 'all')} className={selectCls}>
           {DATE_FILTERS.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
         </select>
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={() => setParams({}, { replace: true })}
+            className="inline-flex items-center gap-1.5 rounded-full border border-cream-300 bg-cream-50 px-4 py-2.5 text-sm font-medium text-charcoal-500 hover:text-forest hover:border-forest/40 transition-colors"
+          >
+            <X className="h-3.5 w-3.5" />
+            Clear filters
+          </button>
+        )}
       </div>
 
       {results.length ? (
