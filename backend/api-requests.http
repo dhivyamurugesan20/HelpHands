@@ -1,0 +1,85 @@
+@baseUrl = http://localhost:8080/api
+@token = replace-with-bearer-token
+@adminToken = replace-with-admin-bearer-token
+
+### Register a volunteer account
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Sample Volunteer",
+  "email": "volunteer@example.com",
+  "password": "Password123",
+  "location": "Austin, TX",
+  "role": "volunteer"
+}
+
+### Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "volunteer@example.com",
+  "password": "Password123"
+}
+
+### Get current user
+GET {{baseUrl}}/me
+Authorization: Bearer {{token}}
+
+### List all opportunities (public)
+GET {{baseUrl}}/opportunities
+
+### Toggle saved opportunity
+POST {{baseUrl}}/saved/harvest-food-drive
+Authorization: Bearer {{token}}
+
+### List my applications
+GET {{baseUrl}}/applications
+Authorization: Bearer {{token}}
+
+### Apply to an opportunity
+POST {{baseUrl}}/applications/harvest-food-drive
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "note": "Available for the full morning shift."
+}
+
+### Withdraw application
+DELETE {{baseUrl}}/applications/harvest-food-drive
+Authorization: Bearer {{token}}
+
+### List all help requests (public)
+GET {{baseUrl}}/help-requests
+
+### Create a help request
+POST {{baseUrl}}/help-requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Need volunteers for weekend food packing",
+  "category": "Food Relief",
+  "description": "Looking for 4 volunteers to sort produce boxes on Saturday morning.",
+  "location": "Austin, TX",
+  "urgency": "High"
+}
+
+### Pledge support for a help request
+POST {{baseUrl}}/help-requests/1/pledge
+Authorization: Bearer {{token}}
+
+### Admin: list all applications
+GET {{baseUrl}}/admin/applications
+Authorization: Bearer {{adminToken}}
+
+### Admin: update help request status
+PATCH {{baseUrl}}/admin/help-requests/1
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "Active"
+}
