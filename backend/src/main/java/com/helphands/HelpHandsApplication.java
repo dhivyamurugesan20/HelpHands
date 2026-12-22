@@ -5,6 +5,7 @@ import com.helphands.Models.*;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.*;
@@ -53,9 +54,13 @@ public class HelpHandsApplication {
         .build();
   }
 
-  @Bean CorsConfigurationSource corsConfigurationSource() {
+  @Bean CorsConfigurationSource corsConfigurationSource(
+      @Value("${app.cors.allowed-origins:http://localhost:5173}") String allowedOrigins) {
     var c = new CorsConfiguration();
-    c.setAllowedOrigins(List.of("http://localhost:5173"));
+    c.setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
+        .map(String::trim)
+        .filter(s -> !s.isEmpty())
+        .toList());
     c.setAllowedMethods(List.of("GET", "POST", "PATCH", "DELETE"));
     c.setAllowedHeaders(List.of("*"));
     var source = new UrlBasedCorsConfigurationSource();
