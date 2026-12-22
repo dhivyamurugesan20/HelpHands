@@ -106,6 +106,9 @@ public class ApiController {
   }
 
   @GetMapping("/help-requests") List<HelpRequest> allRequests() { return requests.findAll(); }
+  @GetMapping("/help-requests/{id}") HelpRequest requestById(@PathVariable Long id) {
+    return requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
+  }
   @PostMapping("/help-requests") HelpRequest create(@Valid @RequestBody NewRequest b, Authentication a) {
     var u = me(a);
     var r = new HelpRequest();
