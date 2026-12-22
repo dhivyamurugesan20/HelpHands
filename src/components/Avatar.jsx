@@ -7,7 +7,7 @@ export default function Avatar({ src, name = 'Volunteer', size = 'md', className
     sm: 'h-7 w-7 text-[10px]',
     md: 'h-10 w-10 text-xs',
     lg: 'h-14 w-14 text-base',
-    xl: 'h-20 w-20 text-xl',
+    xl: 'h-20 w-20 text-xl', 
   };
 
   if (src) {
