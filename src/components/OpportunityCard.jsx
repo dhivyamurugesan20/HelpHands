@@ -9,13 +9,12 @@ import { formatShortDate, getSlotUrgency } from '../utils/helpers';
 
 export default function OpportunityCard({ opportunity, layout = 'vertical' }) {
   const { toggleSaveOpportunity, applyToOpportunity } = useApp();
-  const slotInfo = getSlotUrgency(
-    opportunity.liveAvailableSlots ?? opportunity.availableSlots,
-    opportunity.totalSlots
-  );
+  const availableSlots = opportunity.liveAvailableSlots ?? opportunity.availableSlots;
+  const isFull = availableSlots <= 0;
+  const slotInfo = getSlotUrgency(availableSlots, opportunity.totalSlots);
 
   const fillPercent = Math.round(
-    ((opportunity.totalSlots - (opportunity.liveAvailableSlots ?? opportunity.availableSlots)) /
+    ((opportunity.totalSlots - availableSlots) /
       Math.max(opportunity.totalSlots, 1)) *
       100
   );
@@ -80,6 +79,10 @@ export default function OpportunityCard({ opportunity, layout = 'vertical' }) {
               {opportunity.isApplied ? (
                 <Button variant="sage" size="sm" disabled>
                   <Check className="h-3.5 w-3.5" /> Applied
+                </Button>
+              ) : isFull ? (
+                <Button variant="secondary" size="sm" disabled>
+                  Full
                 </Button>
               ) : (
                 <Button
@@ -190,6 +193,10 @@ export default function OpportunityCard({ opportunity, layout = 'vertical' }) {
             <Button variant="sage" size="sm" className="flex-1" disabled>
               <Check className="h-3.5 w-3.5" />
               Applied
+            </Button>
+          ) : isFull ? (
+            <Button variant="secondary" size="sm" className="flex-1" disabled>
+              Full
             </Button>
           ) : (
             <Button
