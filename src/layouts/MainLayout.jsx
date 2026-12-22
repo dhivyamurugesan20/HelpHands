@@ -16,11 +16,13 @@ import {
   Linkedin,
   Youtube,
   Sparkles,
+  Database,
 } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import Button from '../components/ui/Button';
 import Avatar from '../components/Avatar';
 import { useApp } from '../context/AppContext';
+import { api } from '../api';
 
 const NAV_LINKS = [
   { to: '/', label: 'Home' },
@@ -35,9 +37,24 @@ export default function MainLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [dbStatus, setDbStatus] = useState(null);
   const location = useLocation();
 
   const isHome = location.pathname === '/';
+
+  useEffect(() => {
+    let active = true;
+    api('/health')
+      .then((res) => {
+        if (active) setDbStatus((res?.database || (res?.status === 'UP' ? 'API Online' : 'Connected')).toUpperCase());
+      })
+      .catch(() => {
+        if (active) setDbStatus('offline');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 28);
@@ -376,7 +393,21 @@ export default function MainLayout() {
           </div>
 
           <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-sage-200/65">
-            <p>© {new Date().getFullYear()} HelpHands Community Volunteering Platform. All rights reserved.</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p>© {new Date().getFullYear()} HelpHands Community Volunteering Platform. All rights reserved.</p>
+              {dbStatus && (
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
+                    dbStatus === 'offline'
+                      ? 'bg-white/5 border-white/15 text-sage-200/70'
+                      : 'bg-forest-700/80 border-sage-400/30 text-sage-100'
+                  }`}
+                >
+                  <Database className="h-3 w-3 text-peach" />
+                  {dbStatus === 'offline' ? 'API Offline' : dbStatus === 'API ONLINE' ? 'API Online' : `${dbStatus} Connected`}
+                </span>
+              )}
+            </div>
             <div className="flex items-center gap-5">
               <Link to="/about" className="hover:text-white transition-colors">
                 Privacy Policy
