@@ -35,5 +35,5 @@ export default function Avatar({ src, name = 'Volunteer', size = 'md', className
     >
       {getInitials(name)}
     </span>
-  );
+  ); 
 }
