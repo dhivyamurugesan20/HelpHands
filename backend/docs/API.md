@@ -62,6 +62,10 @@ Password and token fields are omitted via `@JsonIgnore`.
 
 ## Endpoints
 
+### `GET /api/health` (Public)
+
+Returns `{ "status": "UP", "service": "helphands-backend", "timestamp": "..." }`.
+
 ### `POST /api/auth/register` (Public)
 
 Validation constraints:
@@ -86,6 +90,10 @@ Responses:
 - `200 OK`: `{ "token": "...", "user": { ... } }`
 - `401 Unauthorized`: `"Wrong email or password"`
 
+### `POST /api/auth/logout` (Authenticated)
+
+Clears `account.token` so the current Bearer token can no longer be used, returning `{ "message": "Logged out" }`.
+
 ### `GET /api/me` (Authenticated)
 
 Returns the current `User` object.
@@ -93,6 +101,10 @@ Returns the current `User` object.
 ### `GET /api/opportunities` (Public)
 
 Returns a JSON array of opportunity objects loaded from `opportunity.json`, with `availableSlots` overridden by the live `opportunity.available_slots` column value.
+
+### `GET /api/opportunities/{id}` (Public)
+
+Returns a single opportunity JSON object with live `availableSlots`, or `404 Not Found` (`"Opportunity not found"`).
 
 ### `POST /api/saved/{id}` (Authenticated)
 
@@ -130,6 +142,10 @@ Responses:
 
 Returns all `HelpRequest` records.
 
+### `GET /api/help-requests/{id}` (Public)
+
+Returns a single `HelpRequest` record, or `404 Not Found` (`"Request not found"`).
+
 ### `POST /api/help-requests` (Authenticated)
 
 Body validation:
@@ -148,6 +164,18 @@ Adds the authenticated user's ID to the request's `pledgers` set (idempotent per
 Responses:
 - `200 OK`: updated `HelpRequest`
 - `404 Not Found`: `"Request not found"`
+
+### `DELETE /api/help-requests/{id}/pledge` (Authenticated)
+
+Removes the authenticated user's ID from the request's `pledgers` set (idempotent) and returns the updated `HelpRequest`, or `404 Not Found`.
+
+### `GET /api/admin/summary` (Admin)
+
+Returns `{ "users": 0, "opportunities": 0, "applications": 0, "helpRequests": 0 }`.
+
+### `GET /api/admin/users` (Admin)
+
+Returns all `User` records across the platform (`password` and `token` remain hidden via `@JsonIgnore`).
 
 ### `GET /api/admin/applications` (Admin)
 
