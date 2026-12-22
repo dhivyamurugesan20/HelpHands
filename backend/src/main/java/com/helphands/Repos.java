@@ -1,7 +1,6 @@
 package com.helphands;
 
 import com.helphands.Models.*;
-import jakarta.persistence.LockModeType;
 import java.util.*;
 import org.springframework.data.jpa.repository.*;
 
@@ -11,7 +10,6 @@ public class Repos {
     Optional<User> findByToken(String token);
   }
   public interface Opportunities extends JpaRepository<Opportunity, String> {
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Opportunity o where o.id = ?1")
     Optional<Opportunity> lock(String id);
   }
