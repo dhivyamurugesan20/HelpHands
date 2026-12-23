@@ -69,6 +69,33 @@
           }
         },
         {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Password123\",\n  \"newPassword\": \"NewPassword456\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/change-password"
+          }
+        },
+        {
+          "name": "Submit Contact Message",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sample Volunteer\",\n  \"email\": \"volunteer@example.com\",\n  \"subject\": \"General question\",\n  \"message\": \"Hello, I would like to learn about upcoming shifts.\"\n}"
+            },
+            "url": "{{baseUrl}}/contact"
+          }
+        },
+        {
           "name": "Health Check",
           "request": {
             "method": "GET",
@@ -85,6 +112,13 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/opportunities"
+          }
+        },
+        {
+          "name": "List Opportunity Categories",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/opportunities/categories"
           }
         },
         {
@@ -176,6 +210,29 @@
           }
         },
         {
+          "name": "Edit Help Request",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Need 5 volunteers for weekend food packing\",\n  \"category\": \"Food Relief\",\n  \"description\": \"Looking for 5 volunteers to sort produce boxes on Saturday morning.\",\n  \"location\": \"Austin, TX\",\n  \"urgency\": \"High\"\n}"
+            },
+            "url": "{{baseUrl}}/help-requests/1"
+          }
+        },
+        {
+          "name": "Delete Help Request",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/help-requests/1"
+          }
+        },
+        {
           "name": "Pledge Help Request",
           "request": {
             "method": "POST",
@@ -210,6 +267,14 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
             "url": "{{baseUrl}}/admin/users"
+          }
+        },
+        {
+          "name": "List Contact Messages",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/contacts"
           }
         },
         {

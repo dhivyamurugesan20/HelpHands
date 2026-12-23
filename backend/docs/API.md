@@ -94,6 +94,24 @@ Responses:
 
 Clears `account.token` so the current Bearer token can no longer be used, returning `{ "message": "Logged out" }`.
 
+### `POST /api/auth/change-password` (Authenticated)
+
+Body validation:
+- `currentPassword`: `@NotBlank`
+- `newPassword`: `@NotNull`, `@Size(min = 8)`
+
+Verifies `currentPassword` against the stored BCrypt hash, updates the password, rotates the session token, and returns `{ "token": "...", "user": { ... } }` (`401 Unauthorized` if current password is wrong).
+
+### `POST /api/contact` (Public)
+
+Body validation:
+- `name`: `@NotBlank`, `@Size(max = 120)`
+- `email`: `@Email`, `@NotBlank`
+- `subject`: `@NotBlank`, `@Size(max = 160)`
+- `message`: `@NotBlank`, `@Size(min = 10, max = 2000)`
+
+Saves and returns the created `ContactMessage`.
+
 ### `GET /api/me` (Authenticated)
 
 Returns the current `User` object.
@@ -110,6 +128,10 @@ Optional query params:
 - `category` (exact match, case-insensitive)
 - `location` (substring match, case-insensitive)
 - `search` (substring match across `title`, `shortDescription`, `category`, and `location`)
+
+### `GET /api/opportunities/categories` (Public)
+
+Returns a sorted JSON array of distinct opportunity categories.
 
 ### `GET /api/opportunities/{id}` (Public)
 
@@ -170,6 +192,14 @@ Body validation:
 
 Sets `userId` and `requesterName` from the authenticated user and initializes `status` to `"In Review"`.
 
+### `PATCH /api/help-requests/{id}` (Authenticated, owner only)
+
+Updates a help request's `title`, `category`, `description`, `location`, and `urgency` while its status is `"In Review"`. Returns `403 Forbidden` if called by another user or `409 Conflict` if the request is no longer in review.
+
+### `DELETE /api/help-requests/{id}` (Authenticated, owner or admin)
+
+Deletes the specified help request (`403 Forbidden` if called by a non-owner non-admin, `404 Not Found` if missing).
+
 ### `POST /api/help-requests/{id}/pledge` (Authenticated)
 
 Adds the authenticated user's ID to the request's `pledgers` set (idempotent per user) and returns the updated `HelpRequest`.
@@ -190,9 +220,13 @@ Returns `{ "users": 0, "opportunities": 0, "applications": 0, "helpRequests": 0 
 
 Returns all `User` records across the platform (`password` and `token` remain hidden via `@JsonIgnore`).
 
+### `GET /api/admin/contacts` (Admin)
+
+Returns all submitted `ContactMessage` records.
+
 ### `GET /api/admin/applications` (Admin)
 
-Returns all `Application` records across all users.
+Returns all `Application` records across all users. Supports optional `?status=` filter (exact match, case-insensitive).
 
 ### `PATCH /api/admin/applications/{id}` (Admin)
 

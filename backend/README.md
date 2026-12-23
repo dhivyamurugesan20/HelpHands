@@ -64,9 +64,12 @@ The API listens on `http://localhost:8080` and allows CORS requests from `http:/
 | `POST` | `/api/auth/register` | Public | Register a `volunteer` or `help-seeker` account |
 | `POST` | `/api/auth/login` | Public | Authenticate and issue a Bearer token |
 | `POST` | `/api/auth/logout` | Required | Invalidate the current user's Bearer token |
+| `POST` | `/api/auth/change-password` | Required | Change password and issue a new Bearer token |
 | `GET` | `/api/me` | Required | Return the current authenticated user |
 | `PATCH` | `/api/me` | Required | Update the current user's `name` and `location` |
+| `POST` | `/api/contact` | Public | Submit a contact form message |
 | `GET` | `/api/opportunities` | Public | List opportunities (supports `?category=&location=&search=`) |
+| `GET` | `/api/opportunities/categories` | Public | List distinct sorted opportunity categories |
 | `GET` | `/api/opportunities/{id}` | Public | Get a single opportunity with live `availableSlots` |
 | `POST` | `/api/saved/{id}` | Required | Toggle an opportunity ID in the user's saved list |
 | `GET` | `/api/applications` | Required | List the current user's applications |
@@ -76,11 +79,14 @@ The API listens on `http://localhost:8080` and allows CORS requests from `http:/
 | `GET` | `/api/help-requests/mine` | Required | List help requests created by the current user |
 | `GET` | `/api/help-requests/{id}` | Public | Get a single help request by ID |
 | `POST` | `/api/help-requests` | Required | Create a new help request (status defaults to `In Review`) |
+| `PATCH` | `/api/help-requests/{id}` | Required | Edit own help request while status is `In Review` |
+| `DELETE` | `/api/help-requests/{id}` | Required | Delete own help request (or any request as admin) |
 | `POST` | `/api/help-requests/{id}/pledge` | Required | Pledge support for a help request |
 | `DELETE` | `/api/help-requests/{id}/pledge` | Required | Remove support pledge from a help request |
 | `GET` | `/api/admin/summary` | Admin | Return counts of users, opportunities, applications, and help requests |
+| `GET` | `/api/admin/contacts` | Admin | List all submitted contact form messages |
 | `GET` | `/api/admin/users` | Admin | List all registered user accounts (password & token omitted) |
-| `GET` | `/api/admin/applications` | Admin | List all volunteer applications |
+| `GET` | `/api/admin/applications` | Admin | List volunteer applications (supports `?status=`) |
 | `PATCH` | `/api/admin/applications/{id}` | Admin | Update volunteer application status |
 | `PATCH` | `/api/admin/help-requests/{id}` | Admin | Update help request status |
 
