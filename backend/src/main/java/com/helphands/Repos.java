@@ -20,4 +20,5 @@ public class Repos {
   public interface Requests extends JpaRepository<HelpRequest, Long> {
     List<HelpRequest> findByUserId(Long userId);
   }
+  public interface Contacts extends JpaRepository<ContactMessage, Long> {}
 }

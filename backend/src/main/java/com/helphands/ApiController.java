@@ -25,17 +25,20 @@ public class ApiController {
   record Status(@Pattern(regexp = "In Review|Active|Completed|Rejected") @NotNull String status) {}
   record UpdateProfile(@NotBlank @Size(max = 120) String name, @Size(max = 160) String location) {}
   record ApplicationStatus(@Pattern(regexp = "Pending|Confirmed|Completed|Rejected|Withdrawn") @NotNull String status) {}
+  record NewContact(@NotBlank @Size(max = 120) String name, @Email @NotBlank String email,
+      @NotBlank @Size(max = 160) String subject, @NotBlank @Size(min = 10, max = 2000) String message) {}
 
   private final Repos.Users users;
   private final Repos.Opportunities opps;
   private final Repos.Applications apps;
   private final Repos.Requests requests;
+  private final Repos.Contacts contacts;
   private final BCryptPasswordEncoder enc;
   private final ObjectMapper om;
 
   ApiController(Repos.Users u, Repos.Opportunities o, Repos.Applications a, Repos.Requests r,
-      BCryptPasswordEncoder e, ObjectMapper m) {
-    users = u; opps = o; apps = a; requests = r; enc = e; om = m;
+      Repos.Contacts c, BCryptPasswordEncoder e, ObjectMapper m) {
+    users = u; opps = o; apps = a; requests = r; contacts = c; enc = e; om = m;
   }
 
   private static ResponseStatusException fail(HttpStatus s, String m) { return new ResponseStatusException(s, m); }
@@ -178,6 +181,15 @@ public class ApiController {
     r.pledgers.remove(me(a).id);
     return r;
   }
+  @PostMapping("/contact") ContactMessage submitContact(@Valid @RequestBody NewContact b) {
+    var m = new ContactMessage();
+    m.name = b.name().trim();
+    m.email = b.email().trim().toLowerCase();
+    m.subject = b.subject().trim();
+    m.message = b.message().trim();
+    return contacts.save(m);
+  }
+  @GetMapping("/admin/contacts") List<ContactMessage> allContacts() { return contacts.findAll(); }
   @GetMapping("/admin/summary") Map<String, Long> adminSummary() {
     return Map.of(
         "users", users.count(),

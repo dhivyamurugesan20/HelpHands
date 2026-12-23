@@ -56,3 +56,12 @@ CREATE TABLE IF NOT EXISTS help_request_pledgers (
   FOREIGN KEY (help_request_id) REFERENCES help_request(id) ON DELETE CASCADE,
   FOREIGN KEY (pledgers) REFERENCES account(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS contact_message (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT,
+  email TEXT,
+  subject TEXT,
+  message TEXT,
+  created_at TEXT
+);

@@ -32,3 +32,8 @@ CREATE TABLE IF NOT EXISTS help_request_pledgers (
   FOREIGN KEY (help_request_id) REFERENCES help_request(id),
   FOREIGN KEY (pledgers) REFERENCES account(id)
 );
+CREATE TABLE IF NOT EXISTS contact_message (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255), email VARCHAR(255), subject VARCHAR(160),
+  message VARCHAR(2000), created_at DATETIME(6)
+);
