@@ -66,4 +66,23 @@ class ApiControllerValidationTest {
     var invalid = new ApiController.NewRequest("", "Food Relief", "", "Austin, TX", "High");
     assertFalse(validator.validate(invalid).isEmpty());
   }
+
+  @Test
+  void updateProfileValidatesNameAndLocationLength() {
+    assertTrue(validator.validate(new ApiController.UpdateProfile("Dhanushya", "Chennai, IN")).isEmpty());
+    assertTrue(validator.validate(new ApiController.UpdateProfile("Dhanushya", null)).isEmpty());
+    assertFalse(validator.validate(new ApiController.UpdateProfile("", "Chennai, IN")).isEmpty());
+    assertFalse(validator.validate(new ApiController.UpdateProfile("x".repeat(121), "Chennai, IN")).isEmpty());
+    assertFalse(validator.validate(new ApiController.UpdateProfile("Dhanushya", "x".repeat(161))).isEmpty());
+  }
+
+  @Test
+  void applicationStatusAcceptsAllowedValuesAndRejectsUnknown() {
+    assertTrue(validator.validate(new ApiController.ApplicationStatus("Pending")).isEmpty());
+    assertTrue(validator.validate(new ApiController.ApplicationStatus("Confirmed")).isEmpty());
+    assertTrue(validator.validate(new ApiController.ApplicationStatus("Completed")).isEmpty());
+    assertTrue(validator.validate(new ApiController.ApplicationStatus("Rejected")).isEmpty());
+    assertTrue(validator.validate(new ApiController.ApplicationStatus("Withdrawn")).isEmpty());
+    assertFalse(validator.validate(new ApiController.ApplicationStatus("Cancelled")).isEmpty());
+  }
 }
