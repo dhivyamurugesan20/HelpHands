@@ -37,4 +37,10 @@ public class Models {
     @JsonIgnore @ElementCollection(fetch = FetchType.EAGER) public Set<Long> pledgers = new HashSet<>();
     public int getSupporters() { return pledgers.size(); }
   }
+  @Entity(name = "ContactMessage") public static class ContactMessage {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) public Long id;
+    public String name, email, subject;
+    @Column(length = 2000) public String message;
+    public Instant createdAt = Instant.now();
+  }
 }

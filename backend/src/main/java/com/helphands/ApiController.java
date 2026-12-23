@@ -25,17 +25,21 @@ public class ApiController {
   record Status(@Pattern(regexp = "In Review|Active|Completed|Rejected") @NotNull String status) {}
   record UpdateProfile(@NotBlank @Size(max = 120) String name, @Size(max = 160) String location) {}
   record ApplicationStatus(@Pattern(regexp = "Pending|Confirmed|Completed|Rejected|Withdrawn") @NotNull String status) {}
+  record NewContact(@NotBlank @Size(max = 120) String name, @Email @NotBlank String email,
+      @NotBlank @Size(max = 160) String subject, @NotBlank @Size(min = 10, max = 2000) String message) {}
+  record ChangePassword(@NotBlank String currentPassword, @Size(min = 8) @NotNull String newPassword) {}
 
   private final Repos.Users users;
   private final Repos.Opportunities opps;
   private final Repos.Applications apps;
   private final Repos.Requests requests;
+  private final Repos.Contacts contacts;
   private final BCryptPasswordEncoder enc;
   private final ObjectMapper om;
 
   ApiController(Repos.Users u, Repos.Opportunities o, Repos.Applications a, Repos.Requests r,
-      BCryptPasswordEncoder e, ObjectMapper m) {
-    users = u; opps = o; apps = a; requests = r; enc = e; om = m;
+      Repos.Contacts c, BCryptPasswordEncoder e, ObjectMapper m) {
+    users = u; opps = o; apps = a; requests = r; contacts = c; enc = e; om = m;
   }
 
   private static ResponseStatusException fail(HttpStatus s, String m) { return new ResponseStatusException(s, m); }
@@ -65,6 +69,14 @@ public class ApiController {
     u.token = null;
     users.save(u);
     return Map.of("message", "Logged out");
+  }
+  @PostMapping("/auth/change-password") Object changePassword(@Valid @RequestBody ChangePassword b, Authentication a) {
+    var u = me(a);
+    if (!enc.matches(b.currentPassword(), u.password)) {
+      throw fail(HttpStatus.UNAUTHORIZED, "Current password is incorrect");
+    }
+    u.password = enc.encode(b.newPassword());
+    return session(u);
   }
   @GetMapping("/me") User current(Authentication a) { return me(a); }
   @PatchMapping("/me") User updateProfile(@Valid @RequestBody UpdateProfile b, Authentication a) {
@@ -110,6 +122,14 @@ public class ApiController {
       out.add(n);
     }
     return out;
+  }
+  @GetMapping("/opportunities/categories") List<String> opportunityCategories() throws Exception {
+    var categories = new TreeSet<String>();
+    for (var o : opps.findAll()) {
+      String cat = om.readTree(o.json).path("category").asText("");
+      if (!cat.isBlank()) categories.add(cat);
+    }
+    return new ArrayList<>(categories);
   }
   @GetMapping("/opportunities/{id}") ObjectNode opportunityById(@PathVariable String id) throws Exception {
     var o = opps.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Opportunity not found"));
@@ -166,6 +186,25 @@ public class ApiController {
     r.location = b.location(); r.urgency = b.urgency();
     return requests.save(r);
   }
+  @Transactional @PatchMapping("/help-requests/{id}")
+  HelpRequest editRequest(@PathVariable Long id, @Valid @RequestBody NewRequest b, Authentication a) {
+    var u = me(a);
+    var r = requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
+    if (!Objects.equals(r.userId, u.id)) throw fail(HttpStatus.FORBIDDEN, "Not allowed to edit this request");
+    if (!"In Review".equals(r.status)) throw fail(HttpStatus.CONFLICT, "Only requests in review can be edited");
+    r.title = b.title(); r.category = b.category(); r.description = b.description();
+    r.location = b.location(); r.urgency = b.urgency();
+    return r;
+  }
+  @Transactional @DeleteMapping("/help-requests/{id}")
+  void deleteRequest(@PathVariable Long id, Authentication a) {
+    var u = me(a);
+    var r = requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
+    if (!Objects.equals(r.userId, u.id) && !"admin".equals(u.role)) {
+      throw fail(HttpStatus.FORBIDDEN, "Not allowed to delete this request");
+    }
+    requests.delete(r);
+  }
   @Transactional @PostMapping("/help-requests/{id}/pledge")
   HelpRequest pledge(@PathVariable Long id, Authentication a) {
     var r = requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
@@ -178,6 +217,15 @@ public class ApiController {
     r.pledgers.remove(me(a).id);
     return r;
   }
+  @PostMapping("/contact") ContactMessage submitContact(@Valid @RequestBody NewContact b) {
+    var m = new ContactMessage();
+    m.name = b.name().trim();
+    m.email = b.email().trim().toLowerCase();
+    m.subject = b.subject().trim();
+    m.message = b.message().trim();
+    return contacts.save(m);
+  }
+  @GetMapping("/admin/contacts") List<ContactMessage> allContacts() { return contacts.findAll(); }
   @GetMapping("/admin/summary") Map<String, Long> adminSummary() {
     return Map.of(
         "users", users.count(),
@@ -186,7 +234,12 @@ public class ApiController {
         "helpRequests", requests.count());
   }
   @GetMapping("/admin/users") List<User> allUsers() { return users.findAll(); }
-  @GetMapping("/admin/applications") List<Application> allApplications() { return apps.findAll(); }
+  @GetMapping("/admin/applications")
+  List<Application> allApplications(@RequestParam(required = false) String status) {
+    return apps.findAll().stream()
+        .filter(a -> matchesExact(a.status, status))
+        .toList();
+  }
   @Transactional @PatchMapping("/admin/applications/{id}")
   Application updateApplicationStatus(@PathVariable Long id, @Valid @RequestBody ApplicationStatus b) {
     var x = apps.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Application not found"));

@@ -44,8 +44,32 @@ Content-Type: application/json
 POST {{baseUrl}}/auth/logout
 Authorization: Bearer {{token}}
 
+### Change password
+POST {{baseUrl}}/auth/change-password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "Password123",
+  "newPassword": "NewPassword456"
+}
+
+### Submit contact form (public)
+POST {{baseUrl}}/contact
+Content-Type: application/json
+
+{
+  "name": "Sample Volunteer",
+  "email": "volunteer@example.com",
+  "subject": "General question",
+  "message": "Hello, I would like to learn about upcoming shifts."
+}
+
 ### List all opportunities (public, optional filters: category, location, search)
 GET {{baseUrl}}/opportunities?category=Food%20Relief&search=harvest
+
+### List distinct opportunity categories (public)
+GET {{baseUrl}}/opportunities/categories
 
 ### Get single opportunity by ID (public)
 GET {{baseUrl}}/opportunities/harvest-food-drive
@@ -94,6 +118,23 @@ Content-Type: application/json
   "urgency": "High"
 }
 
+### Edit own help request (while In Review)
+PATCH {{baseUrl}}/help-requests/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Need 5 volunteers for weekend food packing",
+  "category": "Food Relief",
+  "description": "Looking for 5 volunteers to sort produce boxes on Saturday morning.",
+  "location": "Austin, TX",
+  "urgency": "High"
+}
+
+### Delete own help request (or admin)
+DELETE {{baseUrl}}/help-requests/1
+Authorization: Bearer {{token}}
+
 ### Pledge support for a help request
 POST {{baseUrl}}/help-requests/1/pledge
 Authorization: Bearer {{token}}
@@ -110,8 +151,12 @@ Authorization: Bearer {{adminToken}}
 GET {{baseUrl}}/admin/users
 Authorization: Bearer {{adminToken}}
 
-### Admin: list all applications
-GET {{baseUrl}}/admin/applications
+### Admin: list all contact messages
+GET {{baseUrl}}/admin/contacts
+Authorization: Bearer {{adminToken}}
+
+### Admin: list all applications (optional filter: status)
+GET {{baseUrl}}/admin/applications?status=Confirmed
 Authorization: Bearer {{adminToken}}
 
 ### Admin: update application status
