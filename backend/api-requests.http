@@ -30,12 +30,22 @@ Content-Type: application/json
 GET {{baseUrl}}/me
 Authorization: Bearer {{token}}
 
+### Update current user profile
+PATCH {{baseUrl}}/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Sample Volunteer",
+  "location": "Austin, TX"
+}
+
 ### Logout (invalidate token)
 POST {{baseUrl}}/auth/logout
 Authorization: Bearer {{token}}
 
-### List all opportunities (public)
-GET {{baseUrl}}/opportunities
+### List all opportunities (public, optional filters: category, location, search)
+GET {{baseUrl}}/opportunities?category=Food%20Relief&search=harvest
 
 ### Get single opportunity by ID (public)
 GET {{baseUrl}}/opportunities/harvest-food-drive
@@ -61,8 +71,12 @@ Content-Type: application/json
 DELETE {{baseUrl}}/applications/harvest-food-drive
 Authorization: Bearer {{token}}
 
-### List all help requests (public)
-GET {{baseUrl}}/help-requests
+### List all help requests (public, optional filters: status, category)
+GET {{baseUrl}}/help-requests?status=Active
+
+### List my help requests
+GET {{baseUrl}}/help-requests/mine
+Authorization: Bearer {{token}}
 
 ### Get single help request by ID (public)
 GET {{baseUrl}}/help-requests/1
@@ -99,6 +113,15 @@ Authorization: Bearer {{adminToken}}
 ### Admin: list all applications
 GET {{baseUrl}}/admin/applications
 Authorization: Bearer {{adminToken}}
+
+### Admin: update application status
+PATCH {{baseUrl}}/admin/applications/1
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "Completed"
+}
 
 ### Admin: update help request status
 PATCH {{baseUrl}}/admin/help-requests/1

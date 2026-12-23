@@ -17,5 +17,7 @@ public class Repos {
     List<Application> findByUserId(Long userId);
     Optional<Application> findByUserIdAndOpportunityId(Long userId, String opportunityId);
   }
-  public interface Requests extends JpaRepository<HelpRequest, Long> {}
+  public interface Requests extends JpaRepository<HelpRequest, Long> {
+    List<HelpRequest> findByUserId(Long userId);
+  }
 }

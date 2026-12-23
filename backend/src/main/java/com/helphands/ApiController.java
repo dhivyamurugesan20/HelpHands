@@ -6,7 +6,6 @@ import com.helphands.Models.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.*;
-import javax.sql.DataSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -24,6 +23,8 @@ public class ApiController {
   record NewRequest(@NotBlank @Size(max = 200) String title, @NotBlank String category,
       @NotBlank @Size(max = 2000) String description, @NotBlank String location, @NotBlank String urgency) {}
   record Status(@Pattern(regexp = "In Review|Active|Completed|Rejected") @NotNull String status) {}
+  record UpdateProfile(@NotBlank @Size(max = 120) String name, @Size(max = 160) String location) {}
+  record ApplicationStatus(@Pattern(regexp = "Pending|Confirmed|Completed|Rejected|Withdrawn") @NotNull String status) {}
 
   private final Repos.Users users;
   private final Repos.Opportunities opps;
@@ -31,26 +32,10 @@ public class ApiController {
   private final Repos.Requests requests;
   private final BCryptPasswordEncoder enc;
   private final ObjectMapper om;
-  private final DataSource dataSource;
 
   ApiController(Repos.Users u, Repos.Opportunities o, Repos.Applications a, Repos.Requests r,
-      BCryptPasswordEncoder e, ObjectMapper m, DataSource ds) {
-    users = u; opps = o; apps = a; requests = r; enc = e; om = m; dataSource = ds;
-  }
-
-  @GetMapping("/health") Map<String, Object> health() {
-    String database = "unknown";
-    try (var conn = dataSource.getConnection()) {
-      String url = conn.getMetaData().getURL().toLowerCase();
-      if (url.contains("sqlite")) database = "sqlite";
-      else if (url.contains("mysql")) database = "mysql";
-      else database = conn.getMetaData().getDatabaseProductName().toLowerCase();
-    } catch (Exception ignored) {}
-    return Map.of(
-        "status", "ok",
-        "database", database,
-        "opportunities", opps.count(),
-        "helpRequests", requests.count());
+      BCryptPasswordEncoder e, ObjectMapper m) {
+    users = u; opps = o; apps = a; requests = r; enc = e; om = m;
   }
 
   private static ResponseStatusException fail(HttpStatus s, String m) { return new ResponseStatusException(s, m); }
@@ -75,16 +60,60 @@ public class ApiController {
         .orElseThrow(() -> fail(HttpStatus.UNAUTHORIZED, "Wrong email or password"));
     return session(u);
   }
+  @PostMapping("/auth/logout") Map<String, String> logout(Authentication a) {
+    var u = me(a);
+    u.token = null;
+    users.save(u);
+    return Map.of("message", "Logged out");
+  }
   @GetMapping("/me") User current(Authentication a) { return me(a); }
+  @PatchMapping("/me") User updateProfile(@Valid @RequestBody UpdateProfile b, Authentication a) {
+    var u = me(a);
+    u.name = b.name().trim();
+    u.location = b.location() != null ? b.location().trim() : null;
+    return users.save(u);
+  }
 
-  @GetMapping("/opportunities") List<ObjectNode> opportunities() throws Exception {
+  private static boolean matchesText(String value, String query) {
+    if (query == null || query.isBlank()) return true;
+    return value != null && value.toLowerCase().contains(query.trim().toLowerCase());
+  }
+
+  private static boolean matchesExact(String value, String expected) {
+    if (expected == null || expected.isBlank()) return true;
+    return value != null && value.equalsIgnoreCase(expected.trim());
+  }
+
+  private ObjectNode toOpportunityNode(Opportunity o) throws Exception {
+    var n = (ObjectNode) om.readTree(o.json);
+    n.put("availableSlots", o.availableSlots);
+    return n;
+  }
+
+  @GetMapping("/opportunities")
+  List<ObjectNode> opportunities(
+      @RequestParam(required = false) String category,
+      @RequestParam(required = false) String location,
+      @RequestParam(required = false) String search) throws Exception {
     var out = new ArrayList<ObjectNode>();
     for (var o : opps.findAll()) {
-      var n = (ObjectNode) om.readTree(o.json);
-      n.put("availableSlots", o.availableSlots);
+      var n = toOpportunityNode(o);
+      if (!matchesExact(n.path("category").asText(null), category)) continue;
+      if (!matchesText(n.path("location").asText(null), location)) continue;
+      if (search != null && !search.isBlank()) {
+        boolean hit = matchesText(n.path("title").asText(null), search)
+            || matchesText(n.path("shortDescription").asText(null), search)
+            || matchesText(n.path("category").asText(null), search)
+            || matchesText(n.path("location").asText(null), search);
+        if (!hit) continue;
+      }
       out.add(n);
     }
     return out;
+  }
+  @GetMapping("/opportunities/{id}") ObjectNode opportunityById(@PathVariable String id) throws Exception {
+    var o = opps.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Opportunity not found"));
+    return toOpportunityNode(o);
   }
   @PostMapping("/saved/{id}") Set<String> toggleSave(@PathVariable String id, Authentication a) {
     var u = me(a);
@@ -114,7 +143,21 @@ public class ApiController {
     o.availableSlots++;
   }
 
-  @GetMapping("/help-requests") List<HelpRequest> allRequests() { return requests.findAll(); }
+  @GetMapping("/help-requests")
+  List<HelpRequest> allRequests(
+      @RequestParam(required = false) String status,
+      @RequestParam(required = false) String category) {
+    return requests.findAll().stream()
+        .filter(r -> matchesExact(r.status, status))
+        .filter(r -> matchesExact(r.category, category))
+        .toList();
+  }
+  @GetMapping("/help-requests/mine") List<HelpRequest> myRequests(Authentication a) {
+    return requests.findByUserId(me(a).id);
+  }
+  @GetMapping("/help-requests/{id}") HelpRequest requestById(@PathVariable Long id) {
+    return requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
+  }
   @PostMapping("/help-requests") HelpRequest create(@Valid @RequestBody NewRequest b, Authentication a) {
     var u = me(a);
     var r = new HelpRequest();
@@ -129,7 +172,27 @@ public class ApiController {
     r.pledgers.add(me(a).id);
     return r;
   }
+  @Transactional @DeleteMapping("/help-requests/{id}/pledge")
+  HelpRequest unpledge(@PathVariable Long id, Authentication a) {
+    var r = requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
+    r.pledgers.remove(me(a).id);
+    return r;
+  }
+  @GetMapping("/admin/summary") Map<String, Long> adminSummary() {
+    return Map.of(
+        "users", users.count(),
+        "opportunities", opps.count(),
+        "applications", apps.count(),
+        "helpRequests", requests.count());
+  }
+  @GetMapping("/admin/users") List<User> allUsers() { return users.findAll(); }
   @GetMapping("/admin/applications") List<Application> allApplications() { return apps.findAll(); }
+  @Transactional @PatchMapping("/admin/applications/{id}")
+  Application updateApplicationStatus(@PathVariable Long id, @Valid @RequestBody ApplicationStatus b) {
+    var x = apps.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Application not found"));
+    x.status = b.status();
+    return x;
+  }
   @Transactional @PatchMapping("/admin/help-requests/{id}")
   HelpRequest status(@PathVariable Long id, @Valid @RequestBody Status b) {
     var r = requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));

@@ -5,6 +5,7 @@ import com.helphands.Models.*;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.*;
@@ -45,17 +46,23 @@ public class HelpHandsApplication {
     return http.csrf(c -> c.disable()).cors(Customizer.withDefaults())
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(a -> a
-            .requestMatchers("/api/auth/**", "/api/health", "/error").permitAll()
-            .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/opportunities", "/api/help-requests").permitAll()
+            .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/auth/logout").authenticated()
+            .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/help-requests/mine").authenticated()
+            .requestMatchers("/api/auth/**", "/error").permitAll()
+            .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/health", "/api/opportunities", "/api/opportunities/*", "/api/help-requests", "/api/help-requests/*").permitAll()
             .requestMatchers("/api/admin/**").hasRole("admin")
             .anyRequest().authenticated())
         .addFilterBefore(tokenFilter, UsernamePasswordAuthenticationFilter.class)
         .build();
   }
 
-  @Bean CorsConfigurationSource corsConfigurationSource() {
+  @Bean CorsConfigurationSource corsConfigurationSource(
+      @Value("${app.cors.allowed-origins:http://localhost:5173}") String allowedOrigins) {
     var c = new CorsConfiguration();
-    c.setAllowedOrigins(List.of("http://localhost:5173"));
+    c.setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
+        .map(String::trim)
+        .filter(s -> !s.isEmpty())
+        .toList());
     c.setAllowedMethods(List.of("GET", "POST", "PATCH", "DELETE"));
     c.setAllowedHeaders(List.of("*"));
     var source = new UrlBasedCorsConfigurationSource();
