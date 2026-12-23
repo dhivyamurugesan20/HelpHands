@@ -151,6 +151,9 @@ public class ApiController {
         .filter(r -> matchesExact(r.category, category))
         .toList();
   }
+  @GetMapping("/help-requests/mine") List<HelpRequest> myRequests(Authentication a) {
+    return requests.findByUserId(me(a).id);
+  }
   @GetMapping("/help-requests/{id}") HelpRequest requestById(@PathVariable Long id) {
     return requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
   }
