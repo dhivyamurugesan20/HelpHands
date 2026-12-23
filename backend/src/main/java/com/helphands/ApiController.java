@@ -186,6 +186,25 @@ public class ApiController {
     r.location = b.location(); r.urgency = b.urgency();
     return requests.save(r);
   }
+  @Transactional @PatchMapping("/help-requests/{id}")
+  HelpRequest editRequest(@PathVariable Long id, @Valid @RequestBody NewRequest b, Authentication a) {
+    var u = me(a);
+    var r = requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
+    if (!Objects.equals(r.userId, u.id)) throw fail(HttpStatus.FORBIDDEN, "Not allowed to edit this request");
+    if (!"In Review".equals(r.status)) throw fail(HttpStatus.CONFLICT, "Only requests in review can be edited");
+    r.title = b.title(); r.category = b.category(); r.description = b.description();
+    r.location = b.location(); r.urgency = b.urgency();
+    return r;
+  }
+  @Transactional @DeleteMapping("/help-requests/{id}")
+  void deleteRequest(@PathVariable Long id, Authentication a) {
+    var u = me(a);
+    var r = requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
+    if (!Objects.equals(r.userId, u.id) && !"admin".equals(u.role)) {
+      throw fail(HttpStatus.FORBIDDEN, "Not allowed to delete this request");
+    }
+    requests.delete(r);
+  }
   @Transactional @PostMapping("/help-requests/{id}/pledge")
   HelpRequest pledge(@PathVariable Long id, Authentication a) {
     var r = requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
