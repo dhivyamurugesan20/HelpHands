@@ -24,6 +24,7 @@ public class ApiController {
       @NotBlank @Size(max = 2000) String description, @NotBlank String location, @NotBlank String urgency) {}
   record Status(@Pattern(regexp = "In Review|Active|Completed|Rejected") @NotNull String status) {}
   record UpdateProfile(@NotBlank @Size(max = 120) String name, @Size(max = 160) String location) {}
+  record ApplicationStatus(@Pattern(regexp = "Pending|Confirmed|Completed|Rejected|Withdrawn") @NotNull String status) {}
 
   private final Repos.Users users;
   private final Repos.Opportunities opps;
@@ -186,6 +187,12 @@ public class ApiController {
   }
   @GetMapping("/admin/users") List<User> allUsers() { return users.findAll(); }
   @GetMapping("/admin/applications") List<Application> allApplications() { return apps.findAll(); }
+  @Transactional @PatchMapping("/admin/applications/{id}")
+  Application updateApplicationStatus(@PathVariable Long id, @Valid @RequestBody ApplicationStatus b) {
+    var x = apps.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Application not found"));
+    x.status = b.status();
+    return x;
+  }
   @Transactional @PatchMapping("/admin/help-requests/{id}")
   HelpRequest status(@PathVariable Long id, @Valid @RequestBody Status b) {
     var r = requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
