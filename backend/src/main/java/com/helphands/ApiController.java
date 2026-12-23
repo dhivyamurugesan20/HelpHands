@@ -73,16 +73,40 @@ public class ApiController {
     return users.save(u);
   }
 
+  private static boolean matchesText(String value, String query) {
+    if (query == null || query.isBlank()) return true;
+    return value != null && value.toLowerCase().contains(query.trim().toLowerCase());
+  }
+
+  private static boolean matchesExact(String value, String expected) {
+    if (expected == null || expected.isBlank()) return true;
+    return value != null && value.equalsIgnoreCase(expected.trim());
+  }
+
   private ObjectNode toOpportunityNode(Opportunity o) throws Exception {
     var n = (ObjectNode) om.readTree(o.json);
     n.put("availableSlots", o.availableSlots);
     return n;
   }
 
-  @GetMapping("/opportunities") List<ObjectNode> opportunities() throws Exception {
+  @GetMapping("/opportunities")
+  List<ObjectNode> opportunities(
+      @RequestParam(required = false) String category,
+      @RequestParam(required = false) String location,
+      @RequestParam(required = false) String search) throws Exception {
     var out = new ArrayList<ObjectNode>();
     for (var o : opps.findAll()) {
-      out.add(toOpportunityNode(o));
+      var n = toOpportunityNode(o);
+      if (!matchesExact(n.path("category").asText(null), category)) continue;
+      if (!matchesText(n.path("location").asText(null), location)) continue;
+      if (search != null && !search.isBlank()) {
+        boolean hit = matchesText(n.path("title").asText(null), search)
+            || matchesText(n.path("shortDescription").asText(null), search)
+            || matchesText(n.path("category").asText(null), search)
+            || matchesText(n.path("location").asText(null), search);
+        if (!hit) continue;
+      }
+      out.add(n);
     }
     return out;
   }
@@ -118,7 +142,15 @@ public class ApiController {
     o.availableSlots++;
   }
 
-  @GetMapping("/help-requests") List<HelpRequest> allRequests() { return requests.findAll(); }
+  @GetMapping("/help-requests")
+  List<HelpRequest> allRequests(
+      @RequestParam(required = false) String status,
+      @RequestParam(required = false) String category) {
+    return requests.findAll().stream()
+        .filter(r -> matchesExact(r.status, status))
+        .filter(r -> matchesExact(r.category, category))
+        .toList();
+  }
   @GetMapping("/help-requests/{id}") HelpRequest requestById(@PathVariable Long id) {
     return requests.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Request not found"));
   }
