@@ -123,6 +123,14 @@ public class ApiController {
     }
     return out;
   }
+  @GetMapping("/opportunities/categories") List<String> opportunityCategories() throws Exception {
+    var categories = new TreeSet<String>();
+    for (var o : opps.findAll()) {
+      String cat = om.readTree(o.json).path("category").asText("");
+      if (!cat.isBlank()) categories.add(cat);
+    }
+    return new ArrayList<>(categories);
+  }
   @GetMapping("/opportunities/{id}") ObjectNode opportunityById(@PathVariable String id) throws Exception {
     var o = opps.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Opportunity not found"));
     return toOpportunityNode(o);
