@@ -85,4 +85,22 @@ class ApiControllerValidationTest {
     assertTrue(validator.validate(new ApiController.ApplicationStatus("Withdrawn")).isEmpty());
     assertFalse(validator.validate(new ApiController.ApplicationStatus("Cancelled")).isEmpty());
   }
+
+  @Test
+  void contactFormValidatesEmailAndMessageLength() {
+    var valid = new ApiController.NewContact(
+        "Dhanushya", "dhanu@example.com", "General question", "Hello, I would like to volunteer this weekend.");
+    assertTrue(validator.validate(valid).isEmpty());
+
+    var shortMsg = new ApiController.NewContact(
+        "Dhanushya", "bad-email", "Topic", "Too short");
+    assertFalse(validator.validate(shortMsg).isEmpty());
+  }
+
+  @Test
+  void changePasswordRequiresCurrentAndMinLengthNew() {
+    assertTrue(validator.validate(new ApiController.ChangePassword("OldPass123", "NewPass456")).isEmpty());
+    assertFalse(validator.validate(new ApiController.ChangePassword("", "NewPass456")).isEmpty());
+    assertFalse(validator.validate(new ApiController.ChangePassword("OldPass123", "short")).isEmpty());
+  }
 }
