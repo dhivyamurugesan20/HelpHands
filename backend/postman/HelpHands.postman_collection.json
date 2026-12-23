@@ -46,6 +46,21 @@
           }
         },
         {
+          "name": "Update Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sample Volunteer\",\n  \"location\": \"Austin, TX\"\n}"
+            },
+            "url": "{{baseUrl}}/me"
+          }
+        },
+        {
           "name": "Logout",
           "request": {
             "method": "POST",
@@ -131,6 +146,14 @@
           }
         },
         {
+          "name": "List My Help Requests",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/help-requests/mine"
+          }
+        },
+        {
           "name": "Get Help Request by ID",
           "request": {
             "method": "GET",
@@ -195,6 +218,21 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
             "url": "{{baseUrl}}/admin/applications"
+          }
+        },
+        {
+          "name": "Update Application Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Completed\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/applications/1"
           }
         },
         {

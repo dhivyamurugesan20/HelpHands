@@ -64,7 +64,7 @@ Password and token fields are omitted via `@JsonIgnore`.
 
 ### `GET /api/health` (Public)
 
-Returns `{ "status": "UP", "service": "helphands-backend", "timestamp": "..." }`.
+Returns `{ "status": "ok", "service": "helphands-backend", "database": "mysql|sqlite", "opportunities": 0, "helpRequests": 0, "timestamp": "..." }`.
 
 ### `POST /api/auth/register` (Public)
 
@@ -98,9 +98,18 @@ Clears `account.token` so the current Bearer token can no longer be used, return
 
 Returns the current `User` object.
 
+### `PATCH /api/me` (Authenticated)
+
+Updates the authenticated user's profile (`name` required max 120, `location` optional max 160) and returns the updated `User`.
+
 ### `GET /api/opportunities` (Public)
 
 Returns a JSON array of opportunity objects loaded from `opportunity.json`, with `availableSlots` overridden by the live `opportunity.available_slots` column value.
+
+Optional query params:
+- `category` (exact match, case-insensitive)
+- `location` (substring match, case-insensitive)
+- `search` (substring match across `title`, `shortDescription`, `category`, and `location`)
 
 ### `GET /api/opportunities/{id}` (Public)
 
@@ -140,7 +149,11 @@ Responses:
 
 ### `GET /api/help-requests` (Public)
 
-Returns all `HelpRequest` records.
+Returns all `HelpRequest` records. Supports optional query params `status` and `category` (exact match, case-insensitive).
+
+### `GET /api/help-requests/mine` (Authenticated)
+
+Returns all `HelpRequest` records created by the authenticated user.
 
 ### `GET /api/help-requests/{id}` (Public)
 
@@ -180,6 +193,16 @@ Returns all `User` records across the platform (`password` and `token` remain hi
 ### `GET /api/admin/applications` (Admin)
 
 Returns all `Application` records across all users.
+
+### `PATCH /api/admin/applications/{id}` (Admin)
+
+Body validation:
+- `status`: `@NotNull`, `@Pattern("Pending|Confirmed|Completed|Rejected|Withdrawn")`
+
+Responses:
+- `200 OK`: updated `Application`
+- `400 Bad Request`: invalid status value
+- `404 Not Found`: `"Application not found"`
 
 ### `PATCH /api/admin/help-requests/{id}` (Admin)
 
