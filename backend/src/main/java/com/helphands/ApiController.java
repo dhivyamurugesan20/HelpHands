@@ -234,7 +234,12 @@ public class ApiController {
         "helpRequests", requests.count());
   }
   @GetMapping("/admin/users") List<User> allUsers() { return users.findAll(); }
-  @GetMapping("/admin/applications") List<Application> allApplications() { return apps.findAll(); }
+  @GetMapping("/admin/applications")
+  List<Application> allApplications(@RequestParam(required = false) String status) {
+    return apps.findAll().stream()
+        .filter(a -> matchesExact(a.status, status))
+        .toList();
+  }
   @Transactional @PatchMapping("/admin/applications/{id}")
   Application updateApplicationStatus(@PathVariable Long id, @Valid @RequestBody ApplicationStatus b) {
     var x = apps.findById(id).orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Application not found"));
