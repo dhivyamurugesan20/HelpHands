@@ -27,6 +27,7 @@ public class ApiController {
   record ApplicationStatus(@Pattern(regexp = "Pending|Confirmed|Completed|Rejected|Withdrawn") @NotNull String status) {}
   record NewContact(@NotBlank @Size(max = 120) String name, @Email @NotBlank String email,
       @NotBlank @Size(max = 160) String subject, @NotBlank @Size(min = 10, max = 2000) String message) {}
+  record ChangePassword(@NotBlank String currentPassword, @Size(min = 8) @NotNull String newPassword) {}
 
   private final Repos.Users users;
   private final Repos.Opportunities opps;
@@ -68,6 +69,14 @@ public class ApiController {
     u.token = null;
     users.save(u);
     return Map.of("message", "Logged out");
+  }
+  @PostMapping("/auth/change-password") Object changePassword(@Valid @RequestBody ChangePassword b, Authentication a) {
+    var u = me(a);
+    if (!enc.matches(b.currentPassword(), u.password)) {
+      throw fail(HttpStatus.UNAUTHORIZED, "Current password is incorrect");
+    }
+    u.password = enc.encode(b.newPassword());
+    return session(u);
   }
   @GetMapping("/me") User current(Authentication a) { return me(a); }
   @PatchMapping("/me") User updateProfile(@Valid @RequestBody UpdateProfile b, Authentication a) {
