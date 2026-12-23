@@ -6,7 +6,6 @@ import com.helphands.Models.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.*;
-import javax.sql.DataSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -31,26 +30,10 @@ public class ApiController {
   private final Repos.Requests requests;
   private final BCryptPasswordEncoder enc;
   private final ObjectMapper om;
-  private final DataSource dataSource;
 
   ApiController(Repos.Users u, Repos.Opportunities o, Repos.Applications a, Repos.Requests r,
-      BCryptPasswordEncoder e, ObjectMapper m, DataSource ds) {
-    users = u; opps = o; apps = a; requests = r; enc = e; om = m; dataSource = ds;
-  }
-
-  @GetMapping("/health") Map<String, Object> health() {
-    String database = "unknown";
-    try (var conn = dataSource.getConnection()) {
-      String url = conn.getMetaData().getURL().toLowerCase();
-      if (url.contains("sqlite")) database = "sqlite";
-      else if (url.contains("mysql")) database = "mysql";
-      else database = conn.getMetaData().getDatabaseProductName().toLowerCase();
-    } catch (Exception ignored) {}
-    return Map.of(
-        "status", "ok",
-        "database", database,
-        "opportunities", opps.count(),
-        "helpRequests", requests.count());
+      BCryptPasswordEncoder e, ObjectMapper m) {
+    users = u; opps = o; apps = a; requests = r; enc = e; om = m;
   }
 
   private static ResponseStatusException fail(HttpStatus s, String m) { return new ResponseStatusException(s, m); }
