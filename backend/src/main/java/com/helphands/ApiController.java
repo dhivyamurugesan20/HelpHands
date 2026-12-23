@@ -23,6 +23,7 @@ public class ApiController {
   record NewRequest(@NotBlank @Size(max = 200) String title, @NotBlank String category,
       @NotBlank @Size(max = 2000) String description, @NotBlank String location, @NotBlank String urgency) {}
   record Status(@Pattern(regexp = "In Review|Active|Completed|Rejected") @NotNull String status) {}
+  record UpdateProfile(@NotBlank @Size(max = 120) String name, @Size(max = 160) String location) {}
 
   private final Repos.Users users;
   private final Repos.Opportunities opps;
@@ -65,6 +66,12 @@ public class ApiController {
     return Map.of("message", "Logged out");
   }
   @GetMapping("/me") User current(Authentication a) { return me(a); }
+  @PatchMapping("/me") User updateProfile(@Valid @RequestBody UpdateProfile b, Authentication a) {
+    var u = me(a);
+    u.name = b.name().trim();
+    u.location = b.location() != null ? b.location().trim() : null;
+    return users.save(u);
+  }
 
   private ObjectNode toOpportunityNode(Opportunity o) throws Exception {
     var n = (ObjectNode) om.readTree(o.json);
